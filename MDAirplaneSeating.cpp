@@ -3,6 +3,10 @@
 
 #include<iostream>
 #include<iomanip>
+#include<cctype>
+#include<cstdlib>
+#include<sstream>
+#include<string>
 
 using namespace std;
 
@@ -23,11 +27,8 @@ int seats[rows][columns];
 
 int main()
 {
-	//variables
 	int mainMenuChoice;
-	//char classType;
-	//int row;
-	char seats[13][6] = { '*' };
+	char seats[13][6];
 	for (int i = 0; i < 13; i++)
 		for (int j = 0; j < 6; j++)
 			seats[i][j] = '*';
@@ -36,36 +37,59 @@ int main()
 
 	while (mainMenuChoice != 2) //loop to book or exit program
 	{
-
 		switch (mainMenuChoice)
 		{
 		case 1:
-			//seatAssignment(classType, row, column, seats);
 			seatAssignment(seats);
 			break;
 		case 2:
 			return 0;
 		}
 		showMenu(mainMenuChoice);
-	} // end while   
-	system("PAUSE");
+	} // end while
 	return 0;
+}
+
+// Read a whole number within the allowed range, asking again for invalid input.
+int readNumber(int minimum, int maximum, const string& errorMessage)
+{
+	string line;
+	while (getline(cin, line))
+	{
+		istringstream input(line);
+		int value;
+		char extra;
+		if ((input >> value) && !(input >> extra) && value >= minimum && value <= maximum)
+			return value;
+		cout << errorMessage << endl;
+	}
+	exit(0);
 }
 
 void showMenu(int& menuChoice) {
 	cout << "Aimless Airways \n" << endl; //Airline name
 	cout << "1. Purchase Tickets \n " << endl;
 	cout << "2. Exit \n" << endl;
-	cin >> menuChoice;
+	menuChoice = readNumber(1, 2, "Invalid entry. Please select 1 or 2.");
 }
 
-//void seatAssignment(char& classType, int& row, char& column, char array[][6])
+bool hasAvailableSeat(char array[][6], int firstRow, int lastRow)
+{
+	for (int r = firstRow; r <= lastRow; r++)
+		for (int c = 0; c < 6; c++)
+			if (array[r - 1][c] == '*')
+				return true;
+	return false;
+}
+
 void seatAssignment(char array[][6])
 {
-	int classType;
-	int row;
-	char column;
 	displaySeatingChart(array);
+	if (!hasAvailableSeat(array, 1, 13))
+	{
+		cout << "The airplane is full. No seats are available." << endl;
+		return;
+	}
 	cout << "The airplane has 13 rows of seats, and each row has 6 seats." << endl;
 
 	cout << "What class do you prefer?\n"
@@ -73,62 +97,73 @@ void seatAssignment(char array[][6])
 		<< "2. Business class\n"
 		<< "3. Economy" << endl;
 
-	cin >> classType;
-	//classType = static_cast<char>(toupper(classType));
-
-
-	while (classType != 1 && classType != 2 && classType != 3)
-	{
-		cout << "Invalid entry." << endl;
-		cout << "Enter class type - 1 or 2 or 3\n"
-			<< "1. First class \n"
-			<< "2. Business class\n"
-			<< "3. Economy class" << endl;
-		cin >> classType;
-		//classType = static_cast<char>(toupper(classType));
-	}
-	
-	switch (classType)
+	int selectedClass = readNumber(1, 3, "Invalid entry. Enter class type - 1, 2, or 3.");
+	int firstRow = 1;
+	int lastRow = 2;
+	switch (selectedClass)
 	{
 	case 1:
 		cout << "Rows 1 and 2 are first class\n";
 		break;
 	case 2:
+		firstRow = 3;
+		lastRow = 8;
 		cout << "Rows 3 - 8 are business class\n";
 		break;
 	case 3:
+		firstRow = 9;
+		lastRow = 13;
 		cout << "Rows 9 - 13 are Economy" << endl;
 		break;
-	}// end switch
+	}
 
-	cout << "Please select row (1-13): " << endl;
-	cin >> row;
+	if (!hasAvailableSeat(array, firstRow, lastRow))
+	{
+		cout << "This class is full. Please choose another class." << endl;
+		return;
+	}
 
-	cout << "Please select column(A-F) \n "
-		 << "(A and F are window seats -- C and D are isle seats.):" << endl;
-	cin >> column;
-	column = static_cast<char>(toupper(column));
-	int i = 0;
-	if (column == 'A')
-		i = 0;
-	else if (column == 'B')
-		i = 1;
-	else if (column == 'C')
-		i = 2;
-	else if (column == 'D')
-		i = 3;
-	else if (column == 'E')
-		i = 4;
-	else if (column == 'F')
-		i = 5;
+	while (true)
+	{
+		cout << "Please select row (" << firstRow << "-" << lastRow << "): " << endl;
+		int row = readNumber(firstRow, lastRow,
+			"Invalid row. Please select a row in your chosen class (" + to_string(firstRow) + "-" + to_string(lastRow) + ").");
 
-	array[row-1][i] = 'X';
+		cout << "Please select column(A-F) \n "
+			<< "(A and F are window seats, C and D are aisle seats.):" << endl;
+		char column = ' ';
+		string line;
+		while (true)
+		{
+			if (!getline(cin, line))
+				exit(0);
+			istringstream input(line);
+			char extra;
+			if ((input >> column) && !(input >> extra))
+			{
+				column = static_cast<char>(toupper(static_cast<unsigned char>(column)));
+				if (column >= 'A' && column <= 'F')
+					break;
+			}
+			cout << "Invalid column. Please select column (A-F):" << endl;
+		}
 
-	displaySeatingChart(array);
+		int i = column - 'A';
+		if (array[row - 1][i] == 'X')
+		{
+			cout << "That seat is already taken. Please choose another seat." << endl;
+			continue;
+		}
+
+		array[row - 1][i] = 'X';
+		cout << "Seat booked: Row " << row << ", Seat " << column << "." << endl;
+		displaySeatingChart(array);
+		return;
+	}
 }
 
 
-void printOutline(char seatArrangement[][6], int row, char column)
+void printOutline(char [][6], int row, char column)
 {
 	
 	int i, x;
